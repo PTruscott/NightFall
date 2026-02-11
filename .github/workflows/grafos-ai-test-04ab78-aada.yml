@@ -1,0 +1,57 @@
+
+name: Visualize dadsa
+on:
+  push:
+    branches: [ "main", "master" ]
+    paths:
+      - '**/*.tf'
+      - '**/*.tfvars'
+      - '.github/workflows/grafos-ai-test-04ab78-aada.yml'
+  workflow_dispatch:
+
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    permissions:
+      # used to generate a JWT token and authenticate with the Grafos API
+      id-token: write
+      # used to checkout the code
+      contents: read
+      # used to list/read artifacts when the tar is uploaded to GitHub
+      # uncomment this when pushing artifact to GitHub
+      # actions: read
+    steps:
+      - uses: actions/checkout@v5
+        with:
+            fetch-depth: 2
+
+    # uncomment this when pushing artifact to GitHub
+    #   - name: Expose Actions Runtime
+    #     uses: actions/github-script@v8
+    #     with:
+    #       script: |
+    #         core.exportVariable('ACTIONS_RUNTIME_TOKEN', process.env.ACTIONS_RUNTIME_TOKEN)
+    #         core.exportVariable('ACTIONS_RUNTIME_URL', process.env.ACTIONS_RUNTIME_URL)
+
+      - name: Analyze & Visualize
+        id: analysis
+        env:
+          # used when authenticating to AWS
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+        uses: smithy-security/infra-visualiser-action@v1.0.11
+        with:
+          # if your recipe requires terraform instead of open tofu
+          # eg. you are using modules that are present in the official terraform registry
+          # but not open tofu, set the following flag to true
+          use_terraform: true
+          directory: "aada"
+          recipe_nickname: "dadsa"
+          # used when authenticating to GCP
+          gcp_credentials_json: ${{ secrets.GCP_CREDENTIALS_JSON }}
+          host: "http://localhost:3000"
+          # set to true if you don't want or can't push the artifact to the platform directly
+          upload_to_github: "false"
+          # necessary only when upload_to_github is true
+          # github_token: ${{ secrets.GITHUB_TOKEN }}
+    
